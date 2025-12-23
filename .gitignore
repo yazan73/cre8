@@ -1,0 +1,30 @@
+﻿# Dependencies
+node_modules/
+
+# Builds
+/dist/
+/.next/
+/.output/
+/build/
+/coverage/
+/tmp/
+/.turbo/
+
+# Env & local config
+.env
+.env.*
+.npmrc
+*.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editors
+.idea/
+.vscode/
