@@ -27,24 +27,52 @@ import { RouterLink } from '@angular/router';
       </div>
 
       <div class="mt-8 grid gap-6 sm:grid-cols-2">
-        <div class="rounded-[20px] border border-white/10 bg-white/5 p-5 shadow-soft space-y-3">
-          <div class="text-lg font-semibold">T-Shirt</div>
-          <p class="text-text-muted text-sm">Lightweight, breathable, perfect for everyday fits.</p>
-          <button
-            class="px-4 py-2 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform"
+        <div class="rounded-[24px] border border-white/10 bg-white/5 p-5 shadow-soft space-y-4">
+          <div
+            class="overflow-hidden rounded-[22px] border border-white/10 shadow-soft aspect-[3/4] bg-[#0f1018]"
           >
-            Select T-Shirt
-          </button>
+            <img
+              src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80"
+              alt="T-shirt"
+              class="h-full w-full object-cover"
+              loading="lazy"
+            />
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-lg font-semibold">T-shirt</div>
+              <p class="text-text-muted text-sm">Lightweight, breathable, everyday ready.</p>
+            </div>
+            <button
+              class="px-4 py-2 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform"
+            >
+              Select
+            </button>
+          </div>
         </div>
 
-        <div class="rounded-[20px] border border-white/10 bg-white/5 p-5 shadow-soft space-y-3">
-          <div class="text-lg font-semibold">Hoodie</div>
-          <p class="text-text-muted text-sm">Cozy heavyweight hoodie, premium cotton blend.</p>
-          <button
-            class="px-4 py-2 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform"
+        <div class="rounded-[24px] border border-white/10 bg-white/5 p-5 shadow-soft space-y-4">
+          <div
+            class="overflow-hidden rounded-[22px] border border-white/10 shadow-soft aspect-[3/4] bg-[#0f1018]"
           >
-            Select Hoodie
-          </button>
+            <img
+              src="https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=900&q=80"
+              alt="Hoodie"
+              class="h-full w-full object-cover"
+              loading="lazy"
+            />
+          </div>
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-lg font-semibold">Hoodie</div>
+              <p class="text-text-muted text-sm">Cozy heavyweight, premium cotton blend.</p>
+            </div>
+            <button
+              class="px-4 py-2 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform"
+            >
+              Select
+            </button>
+          </div>
         </div>
       </div>
     </section>

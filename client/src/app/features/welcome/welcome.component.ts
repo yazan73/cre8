@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -29,12 +29,13 @@ import { CommonModule } from '@angular/common';
               interactive editor.
             </p>
             <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-3">
-              <a
-                routerLink="/login"
+              <button
+                type="button"
+                (click)="onStart()"
                 class="px-6 py-3 rounded-full bg-white text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform"
               >
                 Start Your Journey
-              </a>
+              </button>
               <a
                 routerLink="/register"
                 class="px-6 py-3 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform"
@@ -83,4 +84,15 @@ import { CommonModule } from '@angular/common';
     </section>
   `,
 })
-export class WelcomeComponent {}
+export class WelcomeComponent {
+  constructor(private router: Router) {}
+
+  onStart() {
+    const hasSession = !!localStorage.getItem('accessToken');
+    if (hasSession) {
+      this.router.navigateByUrl('/product-selection');
+    } else {
+      this.router.navigateByUrl('/login');
+    }
+  }
+}
