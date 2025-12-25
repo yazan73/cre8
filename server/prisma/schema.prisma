@@ -22,7 +22,8 @@ model Product {
   id        String   @id @default(uuid())
   type      ProductType
   basePrice Float
-  orders   Order[]
+  imageUrl  String
+  orders    Order[]
 }
 
 model Design {
