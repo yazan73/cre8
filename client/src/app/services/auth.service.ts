@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { Router } from '@angular/router';
+import { environment } from '../../environments/environment';
 
 interface AuthResponse {
   accessToken: string;
@@ -16,7 +17,7 @@ interface AuthResponse {
   providedIn: 'root',
 })
 export class AuthService {
-  private readonly baseUrl = '/api/auth';
+  private readonly baseUrl = `${environment.apiUrl}/api/auth`;
 
   constructor(private http: HttpClient, private router: Router) {}
 

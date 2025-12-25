@@ -11,6 +11,8 @@ node_modules/
 /.turbo/
 /.angular/
 client/.angular/
+server/**/*.js
+server/dist/
 
 # Env & local config
 .env

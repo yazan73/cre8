@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { SelectComponent, SelectOption } from '../../shared/ui/select.component';
 
 @Component({
   selector: 'cre8-register',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, SelectComponent],
   template: `
     <section
       class="rounded-[32px] border border-accent/60 bg-surface/80 backdrop-blur-xl shadow-strong p-6 sm:p-10"
@@ -20,6 +21,37 @@ import { AuthService } from '../../services/auth.service';
       </div>
 
       <form class="mt-8 grid gap-5" [formGroup]="form" (ngSubmit)="onSubmit()">
+        <div class="grid gap-2">
+          <label class="font-semibold text-sm" for="name">Name (optional)</label>
+          <input
+            id="name"
+            type="text"
+            formControlName="name"
+            class="w-full rounded-[18px] border border-white/10 bg-white/5 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-accent"
+            placeholder="Your name"
+            autocomplete="name"
+          />
+        </div>
+
+        <cre8-select
+          formControlName="gender"
+          [options]="genderOptions"
+          label="Gender (optional)"
+          [placeholder]="'Select gender'"
+        ></cre8-select>
+
+        <div class="grid gap-2">
+          <label class="font-semibold text-sm" for="phone">Phone (optional)</label>
+          <input
+            id="phone"
+            type="tel"
+            formControlName="phone"
+            class="w-full rounded-[18px] border border-white/10 bg-white/5 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-accent"
+            placeholder="+1 555 555 5555"
+            autocomplete="tel"
+          />
+        </div>
+
         <div class="grid gap-2">
           <label class="font-semibold text-sm" for="email">Email</label>
           <input
@@ -43,7 +75,7 @@ import { AuthService } from '../../services/auth.service';
             type="password"
             formControlName="password"
             class="w-full rounded-[18px] border border-white/10 bg-white/5 px-4 py-3 text-white focus:outline-none focus:ring-2 focus:ring-accent"
-            placeholder="••••••••"
+            placeholder="��������"
             autocomplete="new-password"
           />
           <div
@@ -61,7 +93,7 @@ import { AuthService } from '../../services/auth.service';
             [disabled]="form.invalid || submitting"
             class="rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold px-6 py-3 shadow-soft transition transform hover:-translate-y-0.5 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {{ submitting ? 'Creating account…' : 'Create Account' }}
+            {{ submitting ? 'Creating account�' : 'Create Account' }}
           </button>
           <div class="text-center text-text-muted text-sm">
             Already have an account?
@@ -74,7 +106,15 @@ import { AuthService } from '../../services/auth.service';
 })
 export class RegisterComponent {
   submitting = false;
+  genderOptions: SelectOption[] = [
+    { value: 'Female', label: 'Female' },
+    { value: 'Male', label: 'Male' },
+  ];
+
   form = this.fb.nonNullable.group({
+    name: [''],
+    gender: [''],
+    phone: [''],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8)]],
   });
