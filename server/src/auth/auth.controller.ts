@@ -2,6 +2,7 @@ import { Body, Controller, Post } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { IsEmail, IsString, MinLength } from 'class-validator';
+import { Unauthorized } from '../common/decorators/unauthorized.decorator';
 
 class LoginDto {
   @IsEmail()
@@ -11,7 +12,7 @@ class LoginDto {
   @MinLength(8)
   password!: string;
 }
-
+@Unauthorized()
 @Controller('api/auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}

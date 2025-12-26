@@ -1,16 +1,8 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { environment } from '../../../environments/environment';
-
-interface Product {
-  id: string;
-  type: string;
-  basePrice: number;
-  imageUrl: string;
-}
+import { Product, ProductService } from '../../services/product.service';
 
 @Component({
   selector: 'cre8-product-selection',
@@ -83,8 +75,8 @@ interface Product {
 export class ProductSelectionComponent {
   products$: Observable<Product[]>;
 
-  constructor(private http: HttpClient, private router: Router) {
-    this.products$ = this.http.get<Product[]>(`${environment.apiUrl}/api/products`);
+  constructor(private productService: ProductService, private router: Router) {
+    this.products$ = this.productService.getAll();
   }
 
   resolveImage(product: Product): string {
