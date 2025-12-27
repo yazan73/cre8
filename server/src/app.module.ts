@@ -7,9 +7,12 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { ProductsModule } from './products/products.module';
 import { JwtGuard } from './common/guards/jwt.guard';
+import { OrdersModule } from './orders/orders.module';
+import { AiModule } from './ai/ai.module';
+import { UploadModule } from './upload/upload.module';
 
 @Module({
-  imports: [PrismaModule, AuthModule, ProductsModule],
+  imports: [PrismaModule, AuthModule, ProductsModule, OrdersModule, AiModule, UploadModule],
   controllers: [AppController],
   providers: [
     AppService,

@@ -1,7 +1,8 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { OrderService } from '../../services/order.service';
 
 @Component({
   selector: 'cre8-design-generation',
@@ -58,10 +59,10 @@ import { RouterLink } from '@angular/router';
               </label>
               <button
                 type="submit"
-                [disabled]="form.invalid && !selectedFile"
+                [disabled]="submitting || (form.invalid && !selectedFile)"
                 class="px-6 py-2 rounded-full bg-white text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                Submit
+                {{ submitting ? 'Submitting…' : 'Submit' }}
               </button>
             </div>
           </div>
@@ -75,8 +76,9 @@ export class DesignGenerationComponent {
     prompt: ['', [Validators.required, Validators.minLength(4)]],
   });
   selectedFile: File | null = null;
+  submitting = false;
 
-  constructor(private fb: FormBuilder) {}
+  constructor(private fb: FormBuilder, private orders: OrderService, private router: Router) {}
 
   pasteBasePrompt() {
     this.form.patchValue({
@@ -95,8 +97,27 @@ export class DesignGenerationComponent {
 
   onSubmit() {
     if (this.form.invalid && !this.selectedFile) return;
-    // TODO: integrate with backend AI endpoint or upload endpoint
-    // placeholder: log or trigger service call
-    // console.log({ prompt: this.form.value.prompt, file: this.selectedFile });
+    const stored = localStorage.getItem('selectedProduct');
+    if (!stored) {
+      this.router.navigateByUrl('/product-selection');
+      return;
+    }
+    const product = JSON.parse(stored) as { id: string };
+    this.submitting = true;
+    this.orders
+      .create({
+        productId: product.id,
+        prompt: this.form.value.prompt,
+        file: this.selectedFile || undefined,
+      })
+      .subscribe({
+        next: () => {
+          this.submitting = false;
+          // navigate next step or show success toast placeholder
+        },
+        error: () => {
+          this.submitting = false;
+        },
+      });
   }
 }
