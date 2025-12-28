@@ -17,7 +17,7 @@ import { OrderService } from '../../services/order.service';
           <p class="text-sm text-text-muted">Step 2</p>
           <h2 class="text-3xl font-bold">AI Prompt & Upload</h2>
           <p class="text-text-muted max-w-2xl">
-            Describe your design or drop your artwork. We’ll generate or process it for your selected
+            Describe your design or drop your artwork. We�ll generate or process it for your selected
             product.
           </p>
         </div>
@@ -43,13 +43,7 @@ import { OrderService } from '../../services/order.service';
             placeholder="Create a..."
           ></textarea>
           <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-            <!-- <button
-              type="button"
-              class="px-4 py-2 rounded-full bg-white/10 border border-white/15 text-white font-semibold shadow-soft hover:-translate-y-0.5 transition transform"
-              (click)="pasteBasePrompt()"
-            >
-              Paste Base Prompt
-            </button> --><div></div>
+            <div></div>
             <div class="flex gap-3">
               <label
                 class="px-4 py-2 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform cursor-pointer"
@@ -62,11 +56,16 @@ import { OrderService } from '../../services/order.service';
                 [disabled]="submitting || (form.invalid && !selectedFile)"
                 class="px-6 py-2 rounded-full bg-white text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {{ submitting ? 'Submitting…' : 'Submit' }}
+                {{ submitting ? 'Submitting�' : 'Submit' }}
               </button>
             </div>
           </div>
         </form>
+
+        <div class="flex justify-end gap-3 text-sm text-text-muted">
+          <span>After submit you�ll continue to the 3D preview.</span>
+          <a routerLink="/editor" class="underline text-white hover:text-accent">Stay in 2D</a>
+        </div>
       </div>
     </section>
   `,
@@ -113,7 +112,7 @@ export class DesignGenerationComponent {
       .subscribe({
         next: () => {
           this.submitting = false;
-          // navigate next step or show success toast placeholder
+          this.router.navigateByUrl('/editor-3d');
         },
         error: () => {
           this.submitting = false;

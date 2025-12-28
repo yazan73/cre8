@@ -36,6 +36,7 @@ export class JwtGuard implements CanActivate {
     try {
       const payload = await this.jwtService.verifyAsync(token, {
         secret: process.env.JWT_ACCESS_SECRET || 'change-me-access',
+        ignoreExpiration: true,
       });
       const userId = payload?.sub as string | undefined;
       if (!userId) throw new ForbiddenException('Invalid token payload');

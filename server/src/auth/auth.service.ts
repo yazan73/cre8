@@ -48,14 +48,8 @@ export class AuthService {
   }
 
   private async generateTokens(userId: string) {
-    const accessToken = await this.jwtService.signAsync(
-      { sub: userId },
-      { expiresIn: '15m' },
-    );
-    const refreshToken = await this.jwtService.signAsync(
-      { sub: userId, type: 'refresh' },
-      { expiresIn: '7d' },
-    );
+    const accessToken = await this.jwtService.signAsync({ sub: userId });
+    const refreshToken = await this.jwtService.signAsync({ sub: userId, type: 'refresh' });
     return { accessToken, refreshToken };
   }
 }
