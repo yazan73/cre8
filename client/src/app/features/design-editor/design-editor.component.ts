@@ -11,7 +11,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { Canvas, FabricImage, Point, Textbox } from 'fabric';
+import { Canvas, FabricImage, Point, Textbox, util, FabricObject } from 'fabric';
 import { environment } from '../../../environments/environment';
 import { SelectComponent, SelectOption } from '../../shared/ui/select.component';
 
@@ -209,6 +209,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('canvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
   private canvas!: Canvas;
   private selectedProduct: StoredProduct | null = null;
+  private viewStates: Record<'front' | 'back', any[]> = { front: [], back: [] };
   zoom = 1;
   currentView: 'front' | 'back' = 'front';
   designs: { id: string; imageUrl: string }[] = [];
@@ -280,6 +281,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
         this.selectedDesignIndex = 0;
         this.selectedDesignModel = 0;
         this.renderDesign(firstDesign?.imageUrl || this.fallbackDesignUrl);
+        this.saveCurrentViewState();
       })
       .catch(() => this.renderDesign(this.fallbackDesignUrl));
   }
@@ -345,6 +347,29 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     return this.fonts.map((font) => ({ value: font, label: font }));
   }
 
+  private saveCurrentViewState() {
+    if (!this.canvas) return;
+    this.viewStates[this.currentView] = this.canvas.getObjects().map((obj) => obj.toObject());
+  }
+
+  private async loadViewState(view: 'front' | 'back') {
+    if (!this.canvas) return;
+    const saved = this.viewStates[view];
+    if (saved && saved.length) {
+      const objects = await util.enlivenObjects(saved as any[]);
+      this.clearCanvasObjects();
+      objects.forEach((obj: FabricObject | any ) => this.canvas.add(obj));
+      this.canvas.requestRenderAll();
+    } else if (this.designs.length) {
+      this.renderDesign(this.designs[0].imageUrl || this.fallbackDesignUrl);
+    }
+  }
+
+  private clearCanvasObjects() {
+    if (!this.canvas) return;
+    [...this.canvas.getObjects()].forEach((obj) => this.canvas.remove(obj));
+  }
+
   addText() {
     const text = new Textbox(this.textInput || 'Your text', {
       left: 180,
@@ -378,12 +403,16 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.canvas.clear();
     this.setBackgroundForView();
     this.canvas.requestRenderAll();
+    this.viewStates[this.currentView] = [];
   }
 
   switchView(view: 'front' | 'back') {
+    if (!this.canvas || this.currentView === view) return;
+    this.saveCurrentViewState();
     this.currentView = view;
-    this.resetView();
-    this.addMockDesign();
+    this.clearCanvasObjects();
+    this.setBackgroundForView();
+    this.loadViewState(view);
   }
 
   zoomIn() {
