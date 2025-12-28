@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { HttpClient, HttpClientModule } from '@angular/common/http';
 import {
   AfterViewInit,
   Component,
@@ -7,13 +8,17 @@ import {
   OnInit,
   ViewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { Canvas, FabricImage, Point, Textbox } from 'fabric';
+import { environment } from '../../../environments/environment';
+import { SelectComponent, SelectOption } from '../../shared/ui/select.component';
 
 @Component({
   selector: 'cre8-design-editor',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, HttpClientModule, FormsModule, SelectComponent],
   template: `
     <section
       class="rounded-[32px] border border-accent/60 bg-surface/80 backdrop-blur-xl shadow-strong p-4 sm:p-6 lg:p-8 grid gap-6 lg:grid-cols-[280px_1fr]"
@@ -26,17 +31,31 @@ import { Canvas, FabricImage, Point, Textbox } from 'fabric';
               Back
             </a>
           </div>
-          <div class="mt-3 space-y-2">
-            <button
-              class="w-full px-4 py-3 rounded-[14px] bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft"
-              (click)="addMockDesign()"
-            >
-              Design 01
-            </button>
-            <div
-              class="w-full px-4 py-3 rounded-[14px] border border-white/10 bg-white/5 text-left text-text-muted"
-            >
-              Add Design
+          <div class="mt-3 space-y-3">
+            <div class="space-y-2">
+              <button
+                class="w-full px-4 py-3 rounded-[14px] bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft disabled:opacity-50 disabled:cursor-not-allowed"
+                [disabled]="!designs.length"
+                (click)="selectDesign(0)"
+              >
+                Design 01
+              </button>
+              <button
+                *ngIf="designs.length > 1"
+                class="w-full px-4 py-3 rounded-[14px] bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft disabled:opacity-50 disabled:cursor-not-allowed"
+                (click)="selectDesign(1)"
+              >
+                Design 02
+              </button>
+            </div>
+            <div class="space-y-2">
+              <cre8-select
+                label="Pick more"
+                [options]="designOptions"
+                [placeholder]="'Select design'"
+                [(ngModel)]="selectedDesignModel"
+                (ngModelChange)="onDesignSelect($event)"
+              />
             </div>
           </div>
         </div>
@@ -44,12 +63,6 @@ import { Canvas, FabricImage, Point, Textbox } from 'fabric';
         <div class="rounded-[18px] border border-white/10 bg-white/5 p-3 shadow-soft space-y-3">
           <div class="text-sm font-semibold">Elements</div>
           <div class="grid grid-cols-2 gap-2">
-            <button
-              class="px-3 py-2 rounded-[12px] bg-white text-black font-semibold"
-              (click)="addText()"
-            >
-              Add Text
-            </button>
             <button
               class="px-3 py-2 rounded-[12px] bg-gradient-to-r from-accent to-accent-2 text-black font-semibold"
               (click)="rotateSelected()"
@@ -69,6 +82,55 @@ import { Canvas, FabricImage, Point, Textbox } from 'fabric';
               Reset
             </button>
           </div>
+        </div>
+
+        <div class="rounded-[18px] border border-white/10 bg-white/5 p-3 shadow-soft space-y-3">
+          <div class="text-sm font-semibold">Add Text</div>
+          <div class="space-y-2">
+            <label class="text-xs text-text-muted">Content</label>
+            <input
+              type="text"
+              [value]="textInput"
+              (input)="textInput = $any($event.target).value"
+              class="w-full rounded-[12px] bg-white/10 border border-white/15 text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+              placeholder="Type your text"
+            />
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs text-text-muted">Font</label>
+            <div class="relative">
+              <cre8-select
+                [options]="fontOptions"
+                [placeholder]="'Select font'"
+                [ngModel]="selectedFont"
+                (changed)="selectedFont = $any($event)"
+              />
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label class="text-xs text-text-muted">Color</label>
+            <div class="flex items-center gap-3">
+              <input
+                type="color"
+                [value]="selectedColor"
+                (input)="selectedColor = $any($event.target).value"
+                class="h-10 w-14 rounded cursor-pointer bg-transparent border border-white/15"
+              />
+              <input
+                type="text"
+                [value]="selectedColor"
+                (input)="selectedColor = $any($event.target).value"
+                class="flex-1 rounded-[12px] bg-white/10 border border-white/15 text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </div>
+          </div>
+          <button
+            class="w-full px-4 py-3 rounded-[14px] bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft disabled:opacity-50 disabled:cursor-not-allowed"
+            (click)="addText()"
+            [disabled]="!textInput.trim()"
+          >
+            Add Text to Canvas
+          </button>
         </div>
       </div>
 
@@ -118,6 +180,7 @@ import { Canvas, FabricImage, Point, Textbox } from 'fabric';
             </button>
             <button
               class="px-4 py-2 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft"
+              (click)="goToRedesign()"
             >
               Redesign
             </button>
@@ -128,10 +191,22 @@ import { Canvas, FabricImage, Point, Textbox } from 'fabric';
   `,
 })
 export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
+  private readonly designsEndpoint = `${environment.apiUrl}/api/products`;
+  private readonly fallbackDesignUrl =
+    'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=80';
   @ViewChild('canvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
   private canvas!: Canvas;
   zoom = 1;
   currentView: 'front' | 'back' = 'back';
+  designs: { id: string; imageUrl: string }[] = [];
+  selectedDesignIndex = 0;
+  selectedDesignModel: number | null = 0;
+  textInput = 'Your text';
+  fonts = ['Space Grotesk', 'Inter', 'Poppins', 'Roboto Mono'];
+  selectedFont = this.fonts[0];
+  selectedColor = '#ffffff';
+
+  constructor(private readonly http: HttpClient, private readonly router: Router) {}
 
   ngOnInit(): void {}
 
@@ -178,9 +253,39 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   addMockDesign() {
-    const designUrl =
-      'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=80';
-    FabricImage.fromURL(designUrl).then((img) => {
+    const stored = localStorage.getItem('selectedProduct');
+    if (!stored) {
+      this.renderDesign(this.fallbackDesignUrl);
+      return;
+    }
+    const parsed = JSON.parse(stored) as { id?: string } | null;
+    const productId = parsed?.id;
+    if (!productId) {
+      this.renderDesign(this.fallbackDesignUrl);
+      return;
+    }
+
+    this.fetchDesigns(productId)
+      .then((designs) => {
+        this.designs = designs.map((d) => ({ id: d.id, imageUrl: d.imageUrl || this.fallbackDesignUrl }));
+        const firstDesign = this.designs[0];
+        this.selectedDesignIndex = 0;
+        this.selectedDesignModel = 0;
+        this.renderDesign(firstDesign?.imageUrl || this.fallbackDesignUrl);
+      })
+      .catch(() => this.renderDesign(this.fallbackDesignUrl));
+  }
+
+  private renderDesign(url: string) {
+    if (!this.canvas) return;
+    // Remove existing fabric images before adding the selected one
+    this.canvas.getObjects().forEach((obj) => {
+      if (obj instanceof FabricImage) {
+        this.canvas.remove(obj);
+      }
+    });
+
+    FabricImage.fromURL(url).then((img) => {
       img.scaleToWidth(240);
       img.set({ top: 120, left: 140, cornerColor: '#b66bff', borderColor: '#b66bff' });
       this.canvas.add(img);
@@ -189,13 +294,46 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
+  private fetchDesigns(productId: string) {
+    return firstValueFrom(
+      this.http.get<
+        { id: string; source: string; prompt?: string; imageUrl: string; elements: any; orderId?: string }[]
+      >(`${this.designsEndpoint}/${productId}/designs`),
+    );
+  }
+
+  selectDesign(index: number) {
+    this.selectedDesignIndex = index;
+    this.selectedDesignModel = index;
+    const selected = this.designs[this.selectedDesignIndex];
+    this.renderDesign(selected?.imageUrl || this.fallbackDesignUrl);
+  }
+
+  onDesignSelect(value: string | number | null) {
+    const index = typeof value === 'number' ? value : Number(value);
+    const safeIndex = isNaN(index) ? 0 : index;
+    this.selectedDesignModel = safeIndex;
+    this.selectDesign(safeIndex);
+  }
+
+  get designOptions(): SelectOption[] {
+    return this.designs.map((_, i) => ({
+      value: i,
+      label: `Design ${i + 1}`,
+    }));
+  }
+
+  get fontOptions(): SelectOption[] {
+    return this.fonts.map((font) => ({ value: font, label: font }));
+  }
+
   addText() {
-    const text = new Textbox('Your text', {
+    const text = new Textbox(this.textInput || 'Your text', {
       left: 180,
       top: 200,
       fontSize: 22,
-      fill: '#ffffff',
-      fontFamily: 'Space Grotesk',
+      fill: this.selectedColor,
+      fontFamily: this.selectedFont,
       borderColor: '#53e9ff',
       cornerColor: '#53e9ff',
     });
@@ -246,5 +384,9 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.zoom = scale;
     this.canvas.zoomToPoint(center, this.zoom);
     this.canvas.requestRenderAll();
+  }
+
+  goToRedesign() {
+    this.router.navigateByUrl('/design');
   }
 }

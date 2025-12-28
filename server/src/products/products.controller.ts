@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
 import { ProductsService } from './products.service';
 import { Unauthorized } from '../common/decorators/unauthorized.decorator';
 
@@ -10,5 +10,10 @@ export class ProductsController {
   @Get()
   findAll() {
     return this.productsService.findAll();
+  }
+
+  @Get(':id/designs')
+  findDesignsForProduct(@Param('id') productId: string) {
+    return this.productsService.findDesignsByProduct(productId);
   }
 }

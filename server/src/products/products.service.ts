@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -14,6 +14,23 @@ export class ProductsService {
         imageUrl: true,
       },
       orderBy: { type: 'asc' },
+    });
+  }
+
+  async findDesignsByProduct(productId: string) {
+    const product = await this.prisma.product.findUnique({ where: { id: productId } });
+    if (!product) throw new NotFoundException('Product not found');
+
+    return this.prisma.design.findMany({
+      where: { order: { productId } },
+      select: {
+        id: true,
+        source: true,
+        prompt: true,
+        imageUrl: true,
+        elements: true,
+        orderId: true,
+      },
     });
   }
 }

@@ -35,7 +35,7 @@ import { OrderService } from '../../services/order.service';
           <p class="text-text-muted">Tell us what you want to see on your product.</p>
         </div>
 
-        <form class="space-y-4" [formGroup]="form" (ngSubmit)="onSubmit()">
+        <form class="space-y-4" [formGroup]="form" (ngSubmit)="onSubmit('/editor-3d')">
           <textarea
             formControlName="prompt"
             rows="6"
@@ -64,7 +64,14 @@ import { OrderService } from '../../services/order.service';
 
         <div class="flex justify-end gap-3 text-sm text-text-muted">
           <span>After submit you�ll continue to the 3D preview.</span>
-          <a routerLink="/editor" class="underline text-white hover:text-accent">Stay in 2D</a>
+          <button
+            type="button"
+            (click)="onSubmit('/editor')"
+            [disabled]="submitting || (form.invalid && !selectedFile)"
+            class="underline text-white hover:text-accent disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Stay in 2D
+          </button>
         </div>
       </div>
     </section>
@@ -94,7 +101,7 @@ export class DesignGenerationComponent {
     this.selectedFile = input.files[0];
   }
 
-  onSubmit() {
+  onSubmit(nextRoute: '/editor-3d' | '/editor') {
     if (this.form.invalid && !this.selectedFile) return;
     const stored = localStorage.getItem('selectedProduct');
     if (!stored) {
@@ -112,7 +119,7 @@ export class DesignGenerationComponent {
       .subscribe({
         next: () => {
           this.submitting = false;
-          this.router.navigateByUrl('/editor-3d');
+          this.router.navigateByUrl(nextRoute);
         },
         error: () => {
           this.submitting = false;

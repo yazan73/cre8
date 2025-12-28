@@ -36,29 +36,33 @@ export class OrdersService {
       throw new BadRequestException('Provide a prompt or upload a file');
     }
 
-    const design = await this.prisma.design.create({
-      data: {
-        source,
-        prompt,
-        imageUrl: imageUrl || '',
-        elements: {},
-      },
-    });
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.create({
+        data: {
+          userId,
+          productId: product.id,
+          totalAmount: product.basePrice,
+        },
+      });
 
-    const order = await this.prisma.order.create({
-      data: {
-        userId,
-        productId: product.id,
-        designId: design.id,
-        totalAmount: product.basePrice,
-      },
-      include: {
-        design: true,
-        product: true,
-      },
-    });
+      await tx.design.create({
+        data: {
+          source,
+          prompt,
+          imageUrl: imageUrl || '',
+          elements: {},
+          orderId: order.id,
+        },
+      });
 
-    return order;
+      return tx.order.findUnique({
+        where: { id: order.id },
+        include: {
+          designs: true,
+          product: true,
+        },
+      });
+    });
   }
 
 }

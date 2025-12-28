@@ -32,7 +32,8 @@ model Design {
   prompt   String?
   imageUrl String
   elements Json
-  order    Order?   @relation("DesignOrder")
+  orderId  String?
+  order    Order?   @relation(fields: [orderId], references: [id])
 }
 
 model Order {
@@ -41,8 +42,7 @@ model Order {
   userId      String
   product     Product  @relation(fields: [productId], references: [id])
   productId   String
-  design      Design?  @relation("DesignOrder", fields: [designId], references: [id])
-  designId    String? @unique
+  designs     Design[]
   totalAmount Float
   status      OrderStatus @default(draft)
   createdAt   DateTime @default(now())
