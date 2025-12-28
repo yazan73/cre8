@@ -80,7 +80,7 @@ export class ProductSelectionComponent {
   }
 
   resolveImage(product: Product): string {
-    if (product.imageUrl) return product.imageUrl;
+    if (product.frontImageUrl) return product.frontImageUrl;
     const fallback: Record<string, string> = {
       t_shirt:
         'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80',

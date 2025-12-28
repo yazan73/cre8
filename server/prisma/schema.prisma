@@ -19,11 +19,12 @@ model User {
 }
 
 model Product {
-  id        String   @id @default(uuid())
-  type      ProductType
-  basePrice Float
-  imageUrl  String
-  orders    Order[]
+  id            String   @id @default(uuid())
+  type          ProductType
+  basePrice     Float
+  frontImageUrl String?
+  backImageUrl  String?
+  orders        Order[]
 }
 
 model Design {

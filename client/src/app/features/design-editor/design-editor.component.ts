@@ -15,6 +15,12 @@ import { Canvas, FabricImage, Point, Textbox } from 'fabric';
 import { environment } from '../../../environments/environment';
 import { SelectComponent, SelectOption } from '../../shared/ui/select.component';
 
+type StoredProduct = {
+  id?: string;
+  frontImageUrl?: string | null;
+  backImageUrl?: string | null;
+};
+
 @Component({
   selector: 'cre8-design-editor',
   standalone: true,
@@ -194,10 +200,17 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly designsEndpoint = `${environment.apiUrl}/api/products`;
   private readonly fallbackDesignUrl =
     'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=80';
+  private readonly fallbackBackground = {
+    front:
+      'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80',
+    back:
+      'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=80',
+  };
   @ViewChild('canvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
   private canvas!: Canvas;
+  private selectedProduct: StoredProduct | null = null;
   zoom = 1;
-  currentView: 'front' | 'back' = 'back';
+  currentView: 'front' | 'back' = 'front';
   designs: { id: string; imageUrl: string }[] = [];
   selectedDesignIndex = 0;
   selectedDesignModel: number | null = 0;
@@ -208,7 +221,9 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(private readonly http: HttpClient, private readonly router: Router) {}
 
-  ngOnInit(): void {}
+  ngOnInit(): void {
+    this.selectedProduct = this.loadSelectedProduct();
+  }
 
   ngAfterViewInit(): void {
     const targetHeight = 640;
@@ -232,13 +247,12 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private setBackgroundForView() {
-    const map: Record<string, string> = {
-      front:
-        'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80',
-      back:
-        'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=80',
-    };
-    FabricImage.fromURL(map[this.currentView]).then((img) => {
+    const url =
+      this.currentView === 'front'
+        ? this.selectedProduct?.frontImageUrl || this.fallbackBackground.front
+        : this.selectedProduct?.backImageUrl || this.fallbackBackground.back;
+
+    FabricImage.fromURL(url).then((img) => {
       const canvasWidth = this.canvas.getWidth() || 0;
       const canvasHeight = this.canvas.getHeight() || 0;
       img.scaleToWidth(canvasWidth * 0.6);
@@ -253,13 +267,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   addMockDesign() {
-    const stored = localStorage.getItem('selectedProduct');
-    if (!stored) {
-      this.renderDesign(this.fallbackDesignUrl);
-      return;
-    }
-    const parsed = JSON.parse(stored) as { id?: string } | null;
-    const productId = parsed?.id;
+    const productId = this.selectedProduct?.id;
     if (!productId) {
       this.renderDesign(this.fallbackDesignUrl);
       return;
@@ -300,6 +308,16 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
         { id: string; source: string; prompt?: string; imageUrl: string; elements: any; orderId?: string }[]
       >(`${this.designsEndpoint}/${productId}/designs`),
     );
+  }
+
+  private loadSelectedProduct(): StoredProduct | null {
+    const stored = localStorage.getItem('selectedProduct');
+    if (!stored) return null;
+    try {
+      return JSON.parse(stored) as StoredProduct;
+    } catch {
+      return null;
+    }
   }
 
   selectDesign(index: number) {

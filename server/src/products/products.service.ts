@@ -11,7 +11,8 @@ export class ProductsService {
         id: true,
         type: true,
         basePrice: true,
-        imageUrl: true,
+        frontImageUrl: true,
+        backImageUrl: true,
       },
       orderBy: { type: 'asc' },
     });

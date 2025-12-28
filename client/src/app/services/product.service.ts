@@ -7,7 +7,8 @@ export interface Product {
   id: string;
   type: string;
   basePrice: number;
-  imageUrl: string;
+  frontImageUrl?: string | null;
+  backImageUrl?: string | null;
 }
 
 @Injectable({
