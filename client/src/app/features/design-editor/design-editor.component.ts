@@ -562,7 +562,8 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.orderId) return;
     this.confirming = true;
     try {
-      const [frontFile, backFile] = await Promise.all([this.captureSide('front'), this.captureSide('back')]);
+      const frontFile = await this.captureSide('front');
+      const backFile = await this.captureSide('back');
       await firstValueFrom(
         this.ordersService.confirm(this.orderId, {
           phoneNumber: this.phoneInput || undefined,
