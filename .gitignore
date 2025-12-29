@@ -14,6 +14,7 @@ client/.angular/
 server/**/*.js
 server/dist/
 
+uploads
 # Env & local config
 .env
 .env.*
