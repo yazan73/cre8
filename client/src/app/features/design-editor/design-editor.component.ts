@@ -348,15 +348,13 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.canvas?.dispose();
   }
 
-  private setBackgroundForView() {
+  private async setBackgroundForView() {
     const url =
       this.currentView === 'front'
-        ? this.selectedProduct?.frontImageUrl ?? ''
-        : this.selectedProduct?.backImageUrl ?? '';
+        ? this.selectedProduct?.frontImageUrl || ''
+        : this.selectedProduct?.backImageUrl || '';
 
-    if (!url) return;
-
-    FabricImage.fromURL(url, { crossOrigin: 'anonymous' }).then((img) => {
+    await FabricImage.fromURL(url, { crossOrigin: 'anonymous' }).then((img) => {
       const canvasWidth = this.canvas.getWidth() || 0;
       const canvasHeight = this.canvas.getHeight() || 0;
       img.scaleToWidth(canvasWidth * 0.6);
@@ -380,7 +378,8 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
 
-    FabricImage.fromURL(url, { crossOrigin: 'anonymous' }).then((img) => {
+    const safeUrl = url || '';
+    FabricImage.fromURL(safeUrl, { crossOrigin: 'anonymous' }).then((img) => {
       img.scaleToWidth(240);
       img.set({
         top: 120,
@@ -530,7 +529,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     if (originalView !== side) {
       this.sideObjects[this.currentView].forEach((obj) => this.canvas.remove(obj));
       this.currentView = side;
-      this.setBackgroundForView();
+      await this.setBackgroundForView();
       this.sideObjects[side].forEach((obj) => this.canvas.add(obj));
     }
 
@@ -551,7 +550,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       this.sideObjects[side] = this.getDrawableObjects();
       this.sideObjects[side].forEach((obj) => this.canvas.remove(obj));
       this.currentView = originalView;
-      this.setBackgroundForView();
+      await this.setBackgroundForView();
       this.sideObjects[originalView].forEach((obj) => this.canvas.add(obj));
       this.canvas.requestRenderAll();
     }
