@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { AiService } from '../ai/ai.service';
 import { UploadService } from '../upload/upload.service';
+import { ConfirmOrderDto } from './dto/confirm-order.dto';
 
 @Injectable()
 export class OrdersService {
@@ -65,4 +66,68 @@ export class OrdersService {
     });
   }
 
+  async findDesignsByOrder(userId: string, orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      include: { designs: true },
+    });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.userId !== userId) throw new BadRequestException('Not allowed');
+    return order.designs;
+  }
+
+  async confirm(
+    userId: string,
+    orderId: string,
+    dto: ConfirmOrderDto,
+    files?: { frontSnapshot?: Express.Multer.File[]; backSnapshot?: Express.Multer.File[] },
+  ) {
+    const order = await this.prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) throw new NotFoundException('Order not found');
+    if (order.userId !== userId) throw new BadRequestException('Not allowed');
+
+    const frontFile = files?.frontSnapshot?.[0];
+    const backFile = files?.backSnapshot?.[0];
+
+    const [frontUrl, backUrl] = await Promise.all([
+      frontFile ? this.uploadService.saveDesign(frontFile) : dto.frontSnapshotUrl,
+      backFile ? this.uploadService.saveDesign(backFile) : dto.backSnapshotUrl,
+    ]);
+
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.order.update({
+        where: { id: orderId },
+        data: {
+          status: 'pending',
+          phoneNumber: dto.phoneNumber ?? order.phoneNumber,
+          size: dto.size ?? order.size,
+          color: dto.color ?? order.color,
+        },
+        include: {
+          designs: true,
+          product: true,
+        },
+      });
+
+      const finalImagesCreate = [];
+      if (frontUrl) {
+        finalImagesCreate.push(
+          tx.finalOrderImage.create({
+            data: { orderId, side: 'front', imageUrl: frontUrl },
+          }),
+        );
+      }
+      if (backUrl) {
+        finalImagesCreate.push(
+          tx.finalOrderImage.create({
+            data: { orderId, side: 'back', imageUrl: backUrl },
+          }),
+        );
+      }
+      if (finalImagesCreate.length) {
+        await Promise.all(finalImagesCreate);
+      }
+      return updated;
+    });
+  }
 }

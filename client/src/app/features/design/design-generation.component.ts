@@ -1,8 +1,9 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { OrderService } from '../../services/order.service';
+import { ProductService, Product } from '../../services/product.service';
 
 @Component({
   selector: 'cre8-design-generation',
@@ -77,14 +78,40 @@ import { OrderService } from '../../services/order.service';
     </section>
   `,
 })
-export class DesignGenerationComponent {
+export class DesignGenerationComponent implements OnInit {
   form = this.fb.nonNullable.group({
     prompt: ['', [Validators.required, Validators.minLength(4)]],
   });
   selectedFile: File | null = null;
   submitting = false;
+  product: Product | null = null;
 
-  constructor(private fb: FormBuilder, private orders: OrderService, private router: Router) {}
+  constructor(
+    private fb: FormBuilder,
+    private orders: OrderService,
+    private router: Router,
+    private route: ActivatedRoute,
+    private products: ProductService,
+  ) {}
+
+  ngOnInit(): void {
+    this.route.paramMap.subscribe((params) => {
+      const productId = params.get('productId');
+      if (!productId) {
+        this.router.navigateByUrl('/product-selection');
+        return;
+      }
+      this.products.getById(productId).subscribe({
+        next: (product) => {
+          this.product = product;
+          localStorage.setItem('selectedProduct', JSON.stringify(product));
+        },
+        error: () => {
+          this.router.navigateByUrl('/product-selection');
+        },
+      });
+    });
+  }
 
   pasteBasePrompt() {
     this.form.patchValue({
@@ -103,12 +130,11 @@ export class DesignGenerationComponent {
 
   onSubmit(nextRoute: '/editor-3d' | '/editor') {
     if (this.form.invalid && !this.selectedFile) return;
-    const stored = localStorage.getItem('selectedProduct');
-    if (!stored) {
+    const product = this.product || this.getStoredProduct();
+    if (!product) {
       this.router.navigateByUrl('/product-selection');
       return;
     }
-    const product = JSON.parse(stored) as { id: string };
     this.submitting = true;
     this.orders
       .create({
@@ -117,13 +143,27 @@ export class DesignGenerationComponent {
         file: this.selectedFile || undefined,
       })
       .subscribe({
-        next: () => {
+        next: (order) => {
           this.submitting = false;
-          this.router.navigateByUrl(nextRoute);
+          const path =
+            nextRoute === '/editor-3d'
+              ? '/editor-3d'
+              : `/editor/product/${product.id}/order/${order.id}`;
+          this.router.navigateByUrl(path);
         },
         error: () => {
           this.submitting = false;
         },
       });
+  }
+
+  private getStoredProduct(): Product | null {
+    const stored = localStorage.getItem('selectedProduct');
+    if (!stored) return null;
+    try {
+      return JSON.parse(stored) as Product;
+    } catch {
+      return null;
+    }
   }
 }

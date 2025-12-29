@@ -2,16 +2,19 @@ import {
   Body,
   Controller,
   Post,
+  Param,
   Req,
   UploadedFile,
   UseInterceptors,
   BadRequestException,
+  Get,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FileFieldsInterceptor } from '@nestjs/platform-express';
 import { extname } from 'path';
 import * as multer from 'multer';
 import type { Express } from 'express';
 import { CreateOrderDto } from './dto/create-order.dto';
+import { ConfirmOrderDto } from './dto/confirm-order.dto';
 import { OrdersService } from './orders.service';
 
 const allowedExt = /jpeg|jpg|png|webp|svg/;
@@ -44,5 +47,35 @@ export class OrdersController {
     @UploadedFile() file?: Express.Multer.File,
   ) {
     return this.ordersService.create(req.user.id, dto, file);
+  }
+
+  @Get(':id/designs')
+  async getDesigns(@Req() req: any, @Param('id') id: string) {
+    return this.ordersService.findDesignsByOrder(req.user.id, id);
+  }
+
+  @Post(':id/confirm')
+  @UseInterceptors(
+    FileFieldsInterceptor(
+      [
+        { name: 'frontSnapshot', maxCount: 1 },
+        { name: 'backSnapshot', maxCount: 1 },
+      ],
+      {
+        storage: multer.memoryStorage(),
+        fileFilter,
+        limits: { fileSize: 5 * 1024 * 1024 },
+      },
+    ),
+  )
+  async confirmOrder(
+    @Req() req: any,
+    @Param('id') id: string,
+    @Body() dto: ConfirmOrderDto,
+  ) {
+    const files = (req as any).files as
+      | { frontSnapshot?: Express.Multer.File[]; backSnapshot?: Express.Multer.File[] }
+      | undefined;
+    return this.ordersService.confirm(req.user.id, id, dto, files);
   }
 }

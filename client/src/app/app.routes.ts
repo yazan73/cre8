@@ -12,8 +12,8 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent },
   { path: 'register', component: RegisterComponent },
   { path: 'product-selection', component: ProductSelectionComponent },
-  { path: 'design', component: DesignGenerationComponent },
-  { path: 'editor', component: DesignEditorComponent },
+  { path: 'design/product/:productId', component: DesignGenerationComponent },
+  { path: 'editor/product/:productId/order/:orderId', component: DesignEditorComponent },
   // { path: 'editor-3d', component: Design3dComponent },
   { path: '**', redirectTo: '' },
 ];

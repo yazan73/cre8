@@ -9,11 +9,13 @@ import {
   ViewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Canvas, FabricImage, Point, Textbox, FabricObject } from 'fabric';
 import { environment } from '../../../environments/environment';
 import { SelectComponent, SelectOption } from '../../shared/ui/select.component';
+import { ProductService, Product } from '../../services/product.service';
+import { OrderService } from '../../services/order.service';
 
 type StoredProduct = {
   id?: string;
@@ -33,7 +35,10 @@ type StoredProduct = {
         <div class="rounded-[18px] border border-white/10 bg-white/5 p-3 shadow-soft">
           <div class="flex items-center justify-between">
             <span class="text-sm font-semibold">Designs</span>
-            <a routerLink="/design" class="text-xs underline text-text-muted hover:text-white">
+            <a
+              [routerLink]=" ['/design/product', selectedProduct?.id] "
+              class="text-xs underline text-text-muted hover:text-white"
+            >
               Back
             </a>
           </div>
@@ -181,7 +186,10 @@ type StoredProduct = {
             </button>
           </div>
           <div class="flex gap-2">
-            <button class="px-4 py-2 rounded-full bg-white text-black font-semibold shadow-soft">
+            <button
+              class="px-4 py-2 rounded-full bg-white text-black font-semibold shadow-soft"
+              (click)="openConfirm()"
+            >
               Like it
             </button>
             <button
@@ -192,38 +200,132 @@ type StoredProduct = {
             </button>
           </div>
         </div>
+
+        <div
+          *ngIf="showConfirm"
+          class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+        >
+          <div class="w-full max-w-lg rounded-[24px] border border-white/10 bg-[#0f111a] p-6 space-y-4 shadow-strong">
+            <div class="text-lg font-semibold">Confirm Order</div>
+            <p class="text-sm text-text-muted">
+              Please add the following data. Thank you for your order, we will contact you.
+            </p>
+            <div class="space-y-4">
+              <cre8-select
+                label="Size"
+                [options]="sizeOptions"
+                [placeholder]="'Choose size'"
+                [(ngModel)]="selectedSize"
+              />
+              <div class="space-y-2">
+                <label class="text-xs text-text-muted">Color</label>
+                <div class="flex items-center gap-3">
+                  <input
+                    type="color"
+                    [value]="selectedColor"
+                    (input)="selectedColor = $any($event.target).value"
+                    class="h-10 w-14 rounded cursor-pointer bg-transparent border border-white/15"
+                  />
+                  <input
+                    type="text"
+                    [value]="selectedColor"
+                    (input)="selectedColor = $any($event.target).value"
+                    class="flex-1 rounded-[12px] bg-white/10 border border-white/15 text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                </div>
+              </div>
+              <div class="space-y-2">
+                <label class="text-xs text-text-muted">Phone number</label>
+                <input
+                  type="tel"
+                  [value]="phoneInput"
+                  (input)="phoneInput = $any($event.target).value"
+                  class="w-full rounded-[12px] bg-white/10 border border-white/15 text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                  placeholder="+1 555 123 4567"
+                />
+              </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-2">
+              <button
+                class="px-4 py-2 rounded-full bg-white/10 border border-white/20 text-white font-semibold shadow-soft"
+                (click)="closeConfirm()"
+              >
+                Cancel
+              </button>
+              <button
+                class="px-4 py-2 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft disabled:opacity-50 disabled:cursor-not-allowed"
+                [disabled]="confirming || !selectedSize || !orderId"
+                (click)="confirmOrder()"
+              >
+                {{ confirming ? 'Saving...' : 'Confirm' }}
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   `,
 })
 export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
-  private readonly designsEndpoint = `${environment.apiUrl}/api/products`;
-  private readonly fallbackDesignUrl =
-    'https://images.unsplash.com/photo-1489515217757-5fd1be406fef?auto=format&fit=crop&w=600&q=80';
-  private readonly fallbackBackground = {
-    front:
-      'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=800&q=80',
-    back:
-      'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=800&q=80',
-  };
+  private readonly designsEndpoint = `${environment.apiUrl}/api/orders`;
   @ViewChild('canvas', { static: true }) canvasRef!: ElementRef<HTMLCanvasElement>;
   private canvas!: Canvas;
-  private selectedProduct: StoredProduct | null = null;
+  public selectedProduct:  Product | null = null;
   private sideObjects: Record<'front' | 'back', FabricObject[]> = { front: [], back: [] };
   zoom = 1;
   currentView: 'front' | 'back' = 'front';
   designs: { id: string; imageUrl: string }[] = [];
   selectedDesignIndex = 0;
   selectedDesignModel: number | null = 0;
+  orderId: string | null = null;
   textInput = 'Your text';
   fonts = ['Space Grotesk', 'Inter', 'Poppins', 'Roboto Mono'];
   selectedFont = this.fonts[0];
   selectedColor = '#ffffff';
+  sizeOptions: SelectOption[] = [
+    { value: 's', label: 'Small' },
+    { value: 'm', label: 'Medium' },
+    { value: 'l', label: 'Large' },
+    { value: 'xl', label: 'XL' },
+  ];
+  selectedSize: string | null = null;
+  phoneInput = '';
+  showConfirm = false;
+  confirming = false;
 
-  constructor(private readonly http: HttpClient, private readonly router: Router) {}
+  constructor(
+    private readonly http: HttpClient,
+    private readonly router: Router,
+    private readonly route: ActivatedRoute,
+    private readonly productsService: ProductService,
+    private readonly ordersService: OrderService,
+  ) {}
 
   ngOnInit(): void {
-    this.selectedProduct = this.loadSelectedProduct();
+    this.route.paramMap.subscribe((params) => {
+      const productId = params.get('productId');
+      const orderId = params.get('orderId');
+      this.orderId = orderId;
+      if (productId) {
+        this.productsService.getById(productId).subscribe({
+          next: (product) => {
+            this.selectedProduct = { ...product };
+            localStorage.setItem('selectedProduct', JSON.stringify(product));
+            if (this.canvas) {
+              this.setBackgroundForView();
+            }
+          },
+        });
+      }
+      if (orderId) {
+        this.fetchDesignsByOrder(orderId).then((designs) => {
+          this.designs = designs.map((d) => ({ id: d.id, imageUrl: d.imageUrl || '' }));
+          this.selectedDesignIndex = 0;
+          this.selectedDesignModel = 0;
+          this.renderDesign(this.designs[0]?.imageUrl || '' );
+        });
+      }
+    });
   }
 
   ngAfterViewInit(): void {
@@ -240,7 +342,6 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       height: targetHeight,
     });
     this.setBackgroundForView();
-    this.addMockDesign();
   }
 
   ngOnDestroy(): void {
@@ -250,14 +351,16 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   private setBackgroundForView() {
     const url =
       this.currentView === 'front'
-        ? this.selectedProduct?.frontImageUrl || this.fallbackBackground.front
-        : this.selectedProduct?.backImageUrl || this.fallbackBackground.back;
+        ? this.selectedProduct?.frontImageUrl ?? ''
+        : this.selectedProduct?.backImageUrl ?? '';
 
-    FabricImage.fromURL(url).then((img) => {
+    if (!url) return;
+
+    FabricImage.fromURL(url, { crossOrigin: 'anonymous' }).then((img) => {
       const canvasWidth = this.canvas.getWidth() || 0;
       const canvasHeight = this.canvas.getHeight() || 0;
       img.scaleToWidth(canvasWidth * 0.6);
-      img.set({ selectable: false, evented: false, opacity: 0.9 });
+      img.set({ selectable: false, evented: false, opacity: 0.9, crossOrigin: 'anonymous' as any });
       this.canvas.set('backgroundImage', img);
       img.set({
         top: canvasHeight * 0.1,
@@ -267,23 +370,6 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  addMockDesign() {
-    const productId = this.selectedProduct?.id;
-    if (!productId) {
-      this.renderDesign(this.fallbackDesignUrl);
-      return;
-    }
-
-    this.fetchDesigns(productId)
-      .then((designs) => {
-        this.designs = designs.map((d) => ({ id: d.id, imageUrl: d.imageUrl || this.fallbackDesignUrl }));
-        const firstDesign = this.designs[0];
-        this.selectedDesignIndex = 0;
-        this.selectedDesignModel = 0;
-        this.renderDesign(firstDesign?.imageUrl || this.fallbackDesignUrl);
-      })
-      .catch(() => this.renderDesign(this.fallbackDesignUrl));
-  }
 
   private renderDesign(url: string) {
     if (!this.canvas) return;
@@ -294,21 +380,23 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
 
-    FabricImage.fromURL(url).then((img) => {
+    FabricImage.fromURL(url, { crossOrigin: 'anonymous' }).then((img) => {
       img.scaleToWidth(240);
-      img.set({ top: 120, left: 140, cornerColor: '#b66bff', borderColor: '#b66bff' });
+      img.set({
+        top: 120,
+        left: 140,
+        cornerColor: '#b66bff',
+        borderColor: '#b66bff',
+        crossOrigin: 'anonymous' as any,
+      });
       this.canvas.add(img);
       this.canvas.setActiveObject(img);
       this.canvas.requestRenderAll();
     });
   }
 
-  private fetchDesigns(productId: string) {
-    return firstValueFrom(
-      this.http.get<
-        { id: string; source: string; prompt?: string; imageUrl: string; elements: any; orderId?: string }[]
-      >(`${this.designsEndpoint}/${productId}/designs`),
-    );
+  private fetchDesignsByOrder(orderId: string) {
+    return firstValueFrom(this.ordersService.getDesignsByOrder(orderId));
   }
 
   private loadSelectedProduct(): StoredProduct | null {
@@ -325,7 +413,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.selectedDesignIndex = index;
     this.selectedDesignModel = index;
     const selected = this.designs[this.selectedDesignIndex];
-    this.renderDesign(selected?.imageUrl || this.fallbackDesignUrl);
+    this.renderDesign(selected?.imageUrl || '' );
   }
 
   onDesignSelect(value: string | number | null) {
@@ -415,12 +503,84 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   goToRedesign() {
-    this.router.navigateByUrl('/design');
+    const target =  `/design/product/${this.selectedProduct?.id}` ;
+    this.router.navigateByUrl(target);
   }
 
   private getDrawableObjects(): FabricObject[] {
     if (!this.canvas) return [];
     const bg = this.canvas.backgroundImage;
     return this.canvas.getObjects().filter((obj) => obj !== bg) as FabricObject[];
+  }
+
+  openConfirm() {
+    this.showConfirm = true;
+  }
+
+  closeConfirm() {
+    this.showConfirm = false;
+  }
+
+  private async captureSide(side: 'front' | 'back'): Promise<File | null> {
+    if (!this.canvas) return null;
+    const originalView = this.currentView;
+    // sync current side objects
+    this.sideObjects[this.currentView] = this.getDrawableObjects();
+
+    if (originalView !== side) {
+      this.sideObjects[this.currentView].forEach((obj) => this.canvas.remove(obj));
+      this.currentView = side;
+      this.setBackgroundForView();
+      this.sideObjects[side].forEach((obj) => this.canvas.add(obj));
+    }
+
+    this.canvas.requestRenderAll();
+    await this.waitForRender();
+    let file: File | null = null;
+    try {
+      const dataUrl = this.canvas.toDataURL({ format: 'png', multiplier: 1 });
+      const blob = await fetch(dataUrl).then((r) => r.blob());
+      file = new File([blob], `${side}.png`, { type: 'image/png' });
+    } catch (_err) {
+      // tainted canvas or export failed
+      file = null;
+    }
+
+    if (originalView !== side) {
+      // persist captured side objects and restore original view
+      this.sideObjects[side] = this.getDrawableObjects();
+      this.sideObjects[side].forEach((obj) => this.canvas.remove(obj));
+      this.currentView = originalView;
+      this.setBackgroundForView();
+      this.sideObjects[originalView].forEach((obj) => this.canvas.add(obj));
+      this.canvas.requestRenderAll();
+    }
+
+    return file;
+  }
+
+  async confirmOrder() {
+    if (!this.orderId) return;
+    this.confirming = true;
+    try {
+      const [frontFile, backFile] = await Promise.all([this.captureSide('front'), this.captureSide('back')]);
+      await firstValueFrom(
+        this.ordersService.confirm(this.orderId, {
+          phoneNumber: this.phoneInput || undefined,
+          size: this.selectedSize || undefined,
+          color: this.selectedColor || undefined,
+          frontSnapshot: frontFile || undefined,
+          backSnapshot: backFile || undefined,
+        }),
+      );
+      this.router.navigateByUrl('/');
+    } finally {
+      this.confirming = false;
+      this.showConfirm = false;
+    }
+  }
+
+  private waitForRender(): Promise<void> {
+    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
   }
 }

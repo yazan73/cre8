@@ -14,6 +14,7 @@ export interface CreateOrderRequest {
 })
 export class OrderService {
   private readonly baseUrl = `${environment.apiUrl}/api/orders/create-order`;
+  private readonly ordersBase = `${environment.apiUrl}/api/orders`;
 
   constructor(private http: HttpClient) {}
 
@@ -23,5 +24,32 @@ export class OrderService {
     if (payload.prompt) form.append('prompt', payload.prompt);
     if (payload.file) form.append('file', payload.file);
     return this.http.post(this.baseUrl, form);
+  }
+
+  getDesignsByOrder(orderId: string): Observable<
+    { id: string; source: string; prompt?: string; imageUrl: string; elements: any; orderId?: string }[]
+  > {
+    return this.http.get<
+      { id: string; source: string; prompt?: string; imageUrl: string; elements: any; orderId?: string }[]
+    >(`${this.ordersBase}/${orderId}/designs`);
+  }
+
+  confirm(
+    orderId: string,
+    payload: {
+      phoneNumber?: string;
+      size?: string;
+      color?: string;
+      frontSnapshot?: File;
+      backSnapshot?: File;
+    },
+  ): Observable<any> {
+    const form = new FormData();
+    if (payload.phoneNumber) form.append('phoneNumber', payload.phoneNumber);
+    if (payload.size) form.append('size', payload.size);
+    if (payload.color) form.append('color', payload.color);
+    if (payload.frontSnapshot) form.append('frontSnapshot', payload.frontSnapshot);
+    if (payload.backSnapshot) form.append('backSnapshot', payload.backSnapshot);
+    return this.http.post(`${this.ordersBase}/${orderId}/confirm`, form);
   }
 }

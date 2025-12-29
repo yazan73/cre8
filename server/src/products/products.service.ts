@@ -18,6 +18,21 @@ export class ProductsService {
     });
   }
 
+  async findOne(id: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        type: true,
+        basePrice: true,
+        frontImageUrl: true,
+        backImageUrl: true,
+      },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    return product;
+  }
+
   async findDesignsByProduct(productId: string) {
     const product = await this.prisma.product.findUnique({ where: { id: productId } });
     if (!product) throw new NotFoundException('Product not found');

@@ -92,6 +92,6 @@ export class ProductSelectionComponent {
 
   selectProduct(product: Product) {
     localStorage.setItem('selectedProduct', JSON.stringify(product));
-    this.router.navigateByUrl('/design');
+    this.router.navigateByUrl(`/design/product/${product.id}`);
   }
 }

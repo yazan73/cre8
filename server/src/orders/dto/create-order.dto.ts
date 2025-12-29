@@ -7,4 +7,8 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   prompt?: string;
+
+  @IsOptional()
+  @IsString()
+  phoneNumber?: string;
 }
