@@ -1,14 +1,13 @@
 // src/cloudinary/cloudinary.service.ts
 import { Inject, Injectable } from '@nestjs/common';
 import { UploadApiResponse, UploadApiErrorResponse, v2 as cloudinary } from 'cloudinary';
-import type { Express } from 'express';
 
 @Injectable()
 export class CloudinaryService {
   // Ensure provider config runs by injecting token
   constructor(@Inject('CLOUDINARY') private readonly _cloudinary: typeof cloudinary) {}
 
-  async uploadImage(file: Express.Multer.File): Promise<UploadApiResponse> {
+  async uploadImage(file: { buffer: Buffer; originalname?: string }): Promise<UploadApiResponse> {
     return new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         {

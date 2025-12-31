@@ -29,7 +29,11 @@ export class OrdersService {
 
     if (dto.prompt) {
       source = 'ai';
-      imageUrl = await this.aiService.generateImage(dto.prompt);
+      const generated = await this.aiService.generateImage(dto.prompt);
+      imageUrl = await this.uploadService.saveDesign({
+        buffer: generated?.buffer as any,
+        originalname: generated?.filename,
+      });
     } else if (file) {
       source = 'upload';
       imageUrl = await this.uploadService.saveDesign(file);
