@@ -1,11 +1,13 @@
 import { Component } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { ToastContainerComponent } from '../../shared/ui/toast-container.component';
+import { ToastService } from '../../shared/ui/toast.service';
 
 @Component({
   selector: 'cre8-welcome',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ToastContainerComponent],
   template: `
     <section
       class="rounded-[32px] border border-accent/60 bg-surface/80 backdrop-blur-xl shadow-strong overflow-hidden"
@@ -37,11 +39,20 @@ import { CommonModule } from '@angular/common';
                 Start Your Journey
               </button>
               <a
+                *ngIf="!isLoggedIn"
                 routerLink="/register"
                 class="px-6 py-3 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform"
               >
                 Create Account
               </a>
+              <button
+                *ngIf="isLoggedIn"
+                type="button"
+                class="px-6 py-3 rounded-full bg-white/10 text-white font-semibold border border-white/20 shadow-soft hover:-translate-y-0.5 transition transform"
+                (click)="logout()"
+              >
+                Log out
+              </button>
             </div>
           </div>
         </div>
@@ -85,14 +96,22 @@ import { CommonModule } from '@angular/common';
   `,
 })
 export class WelcomeComponent {
-  constructor(private router: Router) {}
+  isLoggedIn = !!localStorage.getItem('accessToken');
+
+  constructor(private router: Router, private toast: ToastService) {}
 
   onStart() {
-    const hasSession = !!localStorage.getItem('accessToken');
-    if (hasSession) {
+    if (this.isLoggedIn) {
       this.router.navigateByUrl('/product-selection');
     } else {
       this.router.navigateByUrl('/login');
     }
+  }
+
+  logout() {
+    localStorage.removeItem('accessToken');
+    this.isLoggedIn = false;
+    this.toast.show('Logged out', 'info');
+    this.router.navigateByUrl('/login');
   }
 }

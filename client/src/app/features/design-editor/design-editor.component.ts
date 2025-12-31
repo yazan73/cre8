@@ -16,6 +16,8 @@ import { environment } from '../../../environments/environment';
 import { SelectComponent, SelectOption } from '../../shared/ui/select.component';
 import { ProductService, Product } from '../../services/product.service';
 import { OrderService } from '../../services/order.service';
+import { ToastContainerComponent } from '../../shared/ui/toast-container.component';
+import { ToastService } from '../../shared/ui/toast.service';
 
 type StoredProduct = {
   id?: string;
@@ -26,7 +28,7 @@ type StoredProduct = {
 @Component({
   selector: 'cre8-design-editor',
   standalone: true,
-  imports: [CommonModule, RouterLink, HttpClientModule, FormsModule, SelectComponent],
+  imports: [CommonModule, RouterLink, HttpClientModule, FormsModule, SelectComponent, ToastContainerComponent],
   template: `
     <section
       class="rounded-[32px] border border-accent/60 bg-surface/80 backdrop-blur-xl shadow-strong p-4 sm:p-6 lg:p-8 grid gap-6 lg:grid-cols-[280px_1fr]"
@@ -264,6 +266,7 @@ type StoredProduct = {
         </div>
       </div>
     </section>
+    <cre8-toast-container />
   `,
 })
 export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -299,6 +302,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     private readonly route: ActivatedRoute,
     private readonly productsService: ProductService,
     private readonly ordersService: OrderService,
+    private readonly toast: ToastService,
   ) {}
 
   ngOnInit(): void {
@@ -561,6 +565,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   async confirmOrder() {
     if (!this.orderId) return;
     this.confirming = true;
+    this.toast.show('Preparing order ...', 'info');
     try {
       const frontFile = await this.captureSide('front');
       const backFile = await this.captureSide('back');
@@ -573,6 +578,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
           backSnapshot: backFile || undefined,
         }),
       );
+      this.toast.show('Order submitted! We will contact you soon.', 'success');
       this.router.navigateByUrl('/');
     } finally {
       this.confirming = false;
