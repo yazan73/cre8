@@ -84,7 +84,12 @@ export class OrdersService {
     userId: string,
     orderId: string,
     dto: ConfirmOrderDto,
-    files?: { frontSnapshot?: Express.Multer.File[]; backSnapshot?: Express.Multer.File[] },
+    files?: {
+      frontSnapshot?: Express.Multer.File[];
+      backSnapshot?: Express.Multer.File[];
+      designFiles?: Express.Multer.File[];
+      textFiles?: Express.Multer.File[];
+    },
   ) {
     const order = await this.prisma.order.findUnique({ where: { id: orderId } });
     if (!order) throw new NotFoundException('Order not found');
@@ -92,6 +97,8 @@ export class OrdersService {
 
     const frontFile = files?.frontSnapshot?.[0];
     const backFile = files?.backSnapshot?.[0];
+    const designFiles = files?.designFiles || [];
+    const textFiles = files?.textFiles || [];
 
     const [frontUrl, backUrl] = await Promise.all([
       frontFile ? this.uploadService.saveDesign(frontFile) : dto.frontSnapshotUrl,
@@ -131,6 +138,26 @@ export class OrdersService {
       if (finalImagesCreate.length) {
         await Promise.all(finalImagesCreate);
       }
+
+      // Persist additional uploaded designs/text assets as design records
+      const extraFiles = [...designFiles, ...textFiles];
+      if (extraFiles.length) {
+        const urls = await Promise.all(extraFiles.map((file) => this.uploadService.saveDesign(file)));
+        await Promise.all(
+          urls.map((url) =>
+            tx.design.create({
+              data: {
+                source: 'upload',
+                prompt: null,
+                imageUrl: url,
+                elements: {},
+                orderId,
+              },
+            }),
+          ),
+        );
+      }
+
       return updated;
     });
   }

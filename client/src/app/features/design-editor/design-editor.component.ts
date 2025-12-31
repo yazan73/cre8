@@ -540,7 +540,8 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     try {
       const dataUrl = this.canvas.toDataURL({ format: 'png', multiplier: 1 });
       const blob = await fetch(dataUrl).then((r) => r.blob());
-      file = new File([blob], `${side}.png`, { type: 'image/png' });
+      const emailSlug = this.getEmailSlug();
+      file = new File([blob], `${emailSlug}-${side}.png`, { type: 'image/png' });
     } catch (_err) {
       // tainted canvas or export failed
       file = null;
@@ -564,8 +565,22 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
     this.confirming = true;
     this.toast.show('Preparing order ...', 'info');
     try {
+      // Make sure current side objects are cached
+      this.sideObjects[this.currentView] = this.getDrawableObjects();
+
+      // Export individual assets for printing (texts and designs for both sides)
+      const [frontTexts, backTexts, frontDesigns, backDesigns] = await Promise.all([
+        this.exportSideObjects('front', 'text'),
+        this.exportSideObjects('back', 'text'),
+        this.exportSideObjects('front', 'design'),
+        this.exportSideObjects('back', 'design'),
+      ]);
+      const downloadQueue = [...frontTexts, ...backTexts, ...frontDesigns, ...backDesigns];
+
       const frontFile = await this.captureSide('front');
       const backFile = await this.captureSide('back');
+      if (frontFile) downloadQueue.push(frontFile);
+      if (backFile) downloadQueue.push(backFile);
       await firstValueFrom(
         this.ordersService.confirm(this.orderId, {
           phoneNumber: this.phoneInput || undefined,
@@ -573,8 +588,13 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
           color: this.selectedColor || undefined,
           frontSnapshot: frontFile || undefined,
           backSnapshot: backFile || undefined,
+          designFiles: [...frontDesigns, ...backDesigns],
+          textFiles: [...frontTexts, ...backTexts],
         }),
       );
+      if (downloadQueue.length) {
+        this.downloadFiles(downloadQueue);
+      }
       this.toast.show('Order submitted! We will contact you soon.', 'success');
       this.router.navigateByUrl('/');
     } finally {
@@ -585,5 +605,103 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private waitForRender(): Promise<void> {
     return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+  }
+
+  /**
+   * Extract a user email from localStorage, if available, and slugify it for filenames.
+   */
+  private getEmailSlug(): string {
+    const rawUser = localStorage.getItem('user');
+    let email: string | null = null;
+    if (rawUser) {
+      try {
+        const parsed = JSON.parse(rawUser);
+        email = parsed?.email || parsed?.user?.email || null;
+      } catch {
+        // ignore
+      }
+    }
+    if (!email) {
+      email = localStorage.getItem('userEmail') || null;
+    }
+    const slug = (email || 'user').toLowerCase().replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '');
+    return slug || 'user';
+  }
+
+  /**
+   * Clone a Fabric object so we can render it onto a temporary canvas.
+   */
+  private cloneObject<T extends FabricObject>(obj: T): Promise<T> {
+    // Fabric v6+ returns a promise when no callback is passed
+    return (obj.clone() as unknown as Promise<T>);
+  }
+
+  /**
+   * Export a single object (text or design) as its own PNG file.
+   */
+  private async exportObjectAsFile(
+    obj: FabricObject,
+    side: 'front' | 'back',
+    prefix: 'text' | 'design',
+    index: number,
+  ): Promise<File | null> {
+    const emailSlug = this.getEmailSlug();
+    const width = Math.max(1, Math.ceil(obj.getScaledWidth() || obj.width || 1));
+    const height = Math.max(1, Math.ceil(obj.getScaledHeight() || obj.height || 1));
+    const el = document.createElement('canvas');
+    el.width = width;
+    el.height = height;
+    const tempCanvas = new Canvas(el, { backgroundColor: 'transparent', selection: false });
+    try {
+      const cloned = await this.cloneObject(obj);
+      cloned.set({ left: 0, top: 0 });
+      tempCanvas.add(cloned);
+      tempCanvas.renderAll();
+      const dataUrl = tempCanvas.toDataURL({ format: 'png', multiplier: 2 });
+      const blob = await fetch(dataUrl).then((r) => r.blob());
+      return new File([blob], `${emailSlug}-${prefix}-${side}-${index + 1}.png`, { type: 'image/png' });
+    } catch (_err) {
+      return null;
+    } finally {
+      tempCanvas.dispose();
+    }
+  }
+
+  /**
+   * Export all text or design objects for a given side as individual image files.
+   */
+  private async exportSideObjects(
+    side: 'front' | 'back',
+    kind: 'text' | 'design',
+  ): Promise<File[]> {
+    const objects =
+      side === this.currentView ? this.getDrawableObjects() : this.sideObjects[side] || [];
+    const targets = objects.filter((obj) =>
+      kind === 'text' ? obj instanceof Textbox : obj instanceof FabricImage,
+    );
+
+    const files: File[] = [];
+    for (let i = 0; i < targets.length; i++) {
+      const f = await this.exportObjectAsFile(targets[i], side, kind, i);
+      if (f) files.push(f);
+    }
+    return files;
+  }
+
+  /**
+   * Trigger downloads for a list of files (used for handoff to printing).
+   */
+  private downloadFiles(files: File[]) {
+    files.forEach((file) => {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
   }
 }

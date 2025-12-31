@@ -42,6 +42,8 @@ export class OrderService {
       color?: string;
       frontSnapshot?: File;
       backSnapshot?: File;
+      designFiles?: File[];
+      textFiles?: File[];
     },
   ): Observable<any> {
     const form = new FormData();
@@ -50,6 +52,8 @@ export class OrderService {
     if (payload.color) form.append('color', payload.color);
     if (payload.frontSnapshot) form.append('frontSnapshot', payload.frontSnapshot);
     if (payload.backSnapshot) form.append('backSnapshot', payload.backSnapshot);
+    (payload.designFiles || []).forEach((f) => form.append('designFiles', f));
+    (payload.textFiles || []).forEach((f) => form.append('textFiles', f));
     return this.http.post(`${this.ordersBase}/${orderId}/confirm`, form);
   }
 }

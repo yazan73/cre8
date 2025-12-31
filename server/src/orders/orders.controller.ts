@@ -60,6 +60,8 @@ export class OrdersController {
       [
         { name: 'frontSnapshot', maxCount: 1 },
         { name: 'backSnapshot', maxCount: 1 },
+        { name: 'designFiles', maxCount: 10 },
+        { name: 'textFiles', maxCount: 20 },
       ],
       {
         storage: multer.memoryStorage(),
@@ -74,7 +76,12 @@ export class OrdersController {
     @Body() dto: ConfirmOrderDto,
   ) {
     const files = (req as any).files as
-      | { frontSnapshot?: Express.Multer.File[]; backSnapshot?: Express.Multer.File[] }
+      | {
+          frontSnapshot?: Express.Multer.File[];
+          backSnapshot?: Express.Multer.File[];
+          designFiles?: Express.Multer.File[];
+          textFiles?: Express.Multer.File[];
+        }
       | undefined;
     return this.ordersService.confirm(req.user.id, id, dto, files);
   }
