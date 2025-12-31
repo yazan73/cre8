@@ -205,36 +205,29 @@ type StoredProduct = {
 
         <div
           *ngIf="showConfirm"
-          class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4"
+          class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-6"
         >
-          <div class="w-full max-w-lg rounded-[24px] border border-white/10 bg-[#0f111a] p-6 space-y-4 shadow-strong">
+          <div class="w-full max-w-lg rounded-[24px] border border-white/10 bg-[#0f111a] p-6 sm:p-7 space-y-5 shadow-strong">
             <div class="text-lg font-semibold">Confirm Order</div>
             <p class="text-sm text-text-muted">
               Please add the following data. Thank you for your order, we will contact you.
             </p>
             <div class="space-y-4">
-              <cre8-select
-                label="Size"
-                [options]="sizeOptions"
-                [placeholder]="'Choose size'"
-                [(ngModel)]="selectedSize"
-              />
-              <div class="space-y-2">
-                <label class="text-xs text-text-muted">Color</label>
-                <div class="flex items-center gap-3">
-                  <input
-                    type="color"
-                    [value]="selectedColor"
-                    (input)="selectedColor = $any($event.target).value"
-                    class="h-10 w-14 rounded cursor-pointer bg-transparent border border-white/15"
-                  />
-                  <input
-                    type="text"
-                    [value]="selectedColor"
-                    (input)="selectedColor = $any($event.target).value"
-                    class="flex-1 rounded-[12px] bg-white/10 border border-white/15 text-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent"
-                  />
-                </div>
+              <div class="space-y-1">
+                <cre8-select
+                  label="Size"
+                  [options]="sizeOptions"
+                  [placeholder]="'Choose size'"
+                  [(ngModel)]="selectedSize"
+                />
+              </div>
+              <div class="space-y-1">
+                <cre8-select
+                  label="Color"
+                  [options]="colorOptions"
+                  [placeholder]="'Choose color'"
+                  [(ngModel)]="selectedColor"
+                />
               </div>
               <div class="space-y-2">
                 <label class="text-xs text-text-muted">Phone number</label>
@@ -256,7 +249,7 @@ type StoredProduct = {
               </button>
               <button
                 class="px-4 py-2 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft disabled:opacity-50 disabled:cursor-not-allowed"
-                [disabled]="confirming || !selectedSize || !orderId"
+                [disabled]="confirming || !selectedSize || !selectedColor || !orderId"
                 (click)="confirmOrder()"
               >
                 {{ confirming ? 'Saving...' : 'Confirm' }}
@@ -284,12 +277,16 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   textInput = 'Your text';
   fonts = ['Space Grotesk', 'Inter', 'Poppins', 'Roboto Mono'];
   selectedFont = this.fonts[0];
-  selectedColor = '#ffffff';
+  selectedColor: string | null = 'white';
   sizeOptions: SelectOption[] = [
     { value: 's', label: 'Small' },
     { value: 'm', label: 'Medium' },
     { value: 'l', label: 'Large' },
     { value: 'xl', label: 'XL' },
+  ];
+  colorOptions: SelectOption[] = [
+    { value: 'black', label: 'Black' },
+    { value: 'white', label: 'White' },
   ];
   selectedSize: string | null = null;
   phoneInput = '';
@@ -442,7 +439,7 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       left: 180,
       top: 200,
       fontSize: 22,
-      fill: this.selectedColor,
+      fill: this.selectedColor || '#ffffff',
       fontFamily: this.selectedFont,
       borderColor: '#53e9ff',
       cornerColor: '#53e9ff',

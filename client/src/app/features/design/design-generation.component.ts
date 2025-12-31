@@ -126,6 +126,7 @@ export class DesignGenerationComponent implements OnInit {
       return;
     }
     this.selectedFile = input.files[0];
+    this.onSubmit('/editor')
   }
 
   onSubmit(nextRoute: '/editor-3d' | '/editor') {
