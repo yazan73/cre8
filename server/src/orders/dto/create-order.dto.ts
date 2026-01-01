@@ -1,4 +1,5 @@
-import { IsOptional, IsString } from 'class-validator';
+import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { ImageSize } from '../../ai/image-size.enum';
 
 export class CreateOrderDto {
   @IsString()
@@ -11,4 +12,8 @@ export class CreateOrderDto {
   @IsOptional()
   @IsString()
   phoneNumber?: string;
+
+  @IsOptional()
+  @IsEnum(ImageSize)
+  size?: ImageSize;
 }

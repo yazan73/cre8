@@ -7,6 +7,7 @@ export interface CreateOrderRequest {
   productId: string;
   prompt?: string;
   file?: File;
+  size?: string;
 }
 
 @Injectable({
@@ -23,6 +24,7 @@ export class OrderService {
     form.append('productId', payload.productId);
     if (payload.prompt) form.append('prompt', payload.prompt);
     if (payload.file) form.append('file', payload.file);
+    if (payload.size) form.append('size', payload.size);
     return this.http.post(this.baseUrl, form);
   }
 

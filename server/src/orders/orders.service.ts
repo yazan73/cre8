@@ -8,6 +8,7 @@ import { CreateOrderDto } from './dto/create-order.dto';
 import { AiService } from '../ai/ai.service';
 import { UploadService } from '../upload/upload.service';
 import { ConfirmOrderDto } from './dto/confirm-order.dto';
+import { ImageSize } from '../ai/image-size.enum';
 
 @Injectable()
 export class OrdersService {
@@ -29,7 +30,7 @@ export class OrdersService {
 
     if (dto.prompt) {
       source = 'ai';
-      const generated = await this.aiService.generateImage(dto.prompt);
+      const generated = await this.aiService.generateImage(dto.prompt, dto?.size ?? ImageSize.S1024);
       imageUrl = await this.uploadService.saveDesign({
         buffer: generated?.buffer as any,
         originalname: generated?.filename,

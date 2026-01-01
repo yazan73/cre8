@@ -1,5 +1,6 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import OpenAI from 'openai';
+import { ImageSize } from './image-size.enum';
 
 @Injectable()
 export class AiService {
@@ -9,7 +10,10 @@ export class AiService {
     apiKey: process.env.OPENAI_API_KEY,
   });
 
-  async generateImage(prompt: string): Promise<{ buffer: Buffer; filename: string }> {
+  async generateImage(
+    prompt: string,
+    size: ImageSize = ImageSize.S1024,
+  ): Promise<{ buffer: Buffer; filename: string }> {
     if (!process.env.OPENAI_API_KEY) {
       throw new InternalServerErrorException('OPENAI_API_KEY not configured');
     }
@@ -17,7 +21,7 @@ export class AiService {
     const result = await this.client.images.generate({
       model: 'gpt-image-1.5',
       prompt,
-      size: '1024x1024',
+      size,
     });
 
     const b64 = result.data?.[0]?.b64_json;

@@ -19,6 +19,7 @@ import { OrderService } from '../../services/order.service';
 import { ToastContainerComponent } from '../../shared/ui/toast-container.component';
 import { ToastService } from '../../shared/ui/toast.service';
 import { DesignExportService } from './design-export.service';
+import { LoaderOverlayComponent } from '../../shared/ui/loader-overlay.component';
 
 type StoredProduct = {
   id?: string;
@@ -29,7 +30,7 @@ type StoredProduct = {
 @Component({
   selector: 'cre8-design-editor',
   standalone: true,
-  imports: [CommonModule, RouterLink, HttpClientModule, FormsModule, SelectComponent, ToastContainerComponent],
+  imports: [CommonModule, RouterLink, HttpClientModule, FormsModule, SelectComponent, ToastContainerComponent, LoaderOverlayComponent],
   template: `
     <section
       class="rounded-[32px] border border-accent/60 bg-surface/80 backdrop-blur-xl shadow-strong p-4 sm:p-6 lg:p-8 grid gap-6 lg:grid-cols-[280px_1fr]"
@@ -261,6 +262,7 @@ type StoredProduct = {
       </div>
     </section>
     <cre8-toast-container />
+    <cre8-loader-overlay [active]="confirming" message="Saving your order..." />
   `,
 })
 export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
