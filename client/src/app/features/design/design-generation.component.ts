@@ -6,11 +6,21 @@ import { OrderService } from '../../services/order.service';
 import { ProductService, Product } from '../../services/product.service';
 import { LoaderOverlayComponent } from '../../shared/ui/loader-overlay.component';
 import { SelectComponent, SelectOption } from '../../shared/ui/select.component';
+import { ToastContainerComponent } from '../../shared/ui/toast-container.component';
+import { ToastService } from '../../shared/ui/toast.service';
 
 @Component({
   selector: 'cre8-design-generation',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, LoaderOverlayComponent, SelectComponent],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    FormsModule,
+    RouterLink,
+    LoaderOverlayComponent,
+    SelectComponent,
+    ToastContainerComponent,
+  ],
   template: `
     <section class="min-h-screen flex items-center justify-center px-4 sm:px-6">
       <div
@@ -74,6 +84,7 @@ import { SelectComponent, SelectOption } from '../../shared/ui/select.component'
         </div>
       </div>
     </section>
+    <cre8-toast-container />
     <cre8-loader-overlay [active]="submitting" message="Preparing your design..." />
   `,
 })
@@ -99,6 +110,7 @@ export class DesignGenerationComponent implements OnInit {
     private router: Router,
     private route: ActivatedRoute,
     private products: ProductService,
+    private toast: ToastService,
   ) {}
 
   ngOnInit(): void {
@@ -151,6 +163,7 @@ export class DesignGenerationComponent implements OnInit {
       return;
     }
     this.submitting = true;
+    this.toast.show('Preparing your design...', 'info');
     this.orders
       .create({
         productId: product.id,
@@ -162,10 +175,12 @@ export class DesignGenerationComponent implements OnInit {
         next: (order) => {
           this.submitting = false;
           const path = `/editor/product/${product.id}/order/${order.id}`;
+          this.toast.show('Design created! Opening editor.', 'success');
           this.router.navigateByUrl(path);
         },
         error: () => {
           this.submitting = false;
+          this.toast.show('Failed to create design. Please try again.', 'error');
         },
       });
   }

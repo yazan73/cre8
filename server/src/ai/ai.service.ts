@@ -10,6 +10,14 @@ export class AiService {
     apiKey: process.env.OPENAI_API_KEY,
   });
 
+  private basePrompt =
+    process.env.AI_BASE_PROMPT ||
+    'Generate a clean, print-ready product design. Avoid offensive, violent, hateful, or copyrighted content. Keep backgrounds simple and focus on the user concept.';
+
+  private buildPrompt(userPrompt: string): string {
+    return `${this.basePrompt}\nUser idea: ${userPrompt}`;
+  }
+
   async generateImage(
     prompt: string,
     size: ImageSize = ImageSize.S1024,
@@ -18,9 +26,11 @@ export class AiService {
       throw new InternalServerErrorException('OPENAI_API_KEY not configured');
     }
 
+    const finalPrompt = this.buildPrompt(prompt);
+
     const result = await this.client.images.generate({
       model: 'gpt-image-1.5',
-      prompt,
+      prompt: finalPrompt,
       size,
     });
 
