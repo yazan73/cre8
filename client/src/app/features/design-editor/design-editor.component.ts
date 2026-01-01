@@ -227,7 +227,7 @@ type StoredProduct = {
                   label="Color"
                   [options]="colorOptions"
                   [placeholder]="'Choose color'"
-                  [(ngModel)]="selectedColor"
+                  [(ngModel)]="confirmColor"
                 />
               </div>
               <div class="space-y-2">
@@ -250,7 +250,7 @@ type StoredProduct = {
               </button>
               <button
                 class="px-4 py-2 rounded-full bg-gradient-to-r from-accent to-accent-2 text-black font-semibold shadow-soft disabled:opacity-50 disabled:cursor-not-allowed"
-                [disabled]="confirming || !selectedSize || !selectedColor || !orderId"
+                [disabled]="confirming || !selectedSize || !confirmColor || !orderId"
                 (click)="confirmOrder()"
               >
                 {{ confirming ? 'Saving...' : 'Confirm' }}
@@ -278,7 +278,8 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
   textInput = 'Your text';
   fonts = ['Space Grotesk', 'Inter', 'Poppins', 'Roboto Mono'];
   selectedFont = this.fonts[0];
-  selectedColor: string | null = 'white';
+  selectedColor: string | null = '#ffffff'; // text/editor color
+  confirmColor: string | null = 'white'; // confirm modal color
   sizeOptions: SelectOption[] = [
     { value: 's', label: 'Small' },
     { value: 'm', label: 'Medium' },
@@ -587,10 +588,10 @@ export class DesignEditorComponent implements OnInit, AfterViewInit, OnDestroy {
       if (frontFile) downloadQueue.push(frontFile);
       if (backFile) downloadQueue.push(backFile);
       await firstValueFrom(
-        this.ordersService.confirm(this.orderId, {
-          phoneNumber: this.phoneInput || undefined,
-          size: this.selectedSize || undefined,
-          color: this.selectedColor || undefined,
+    this.ordersService.confirm(this.orderId, {
+      phoneNumber: this.phoneInput || undefined,
+      size: this.selectedSize || undefined,
+      color: this.confirmColor || undefined,
           frontSnapshot: frontFile || undefined,
           backSnapshot: backFile || undefined,
           designFiles: [...frontDesigns, ...backDesigns],

@@ -18,7 +18,7 @@ import { ProductService, Product } from '../../services/product.service';
           <p class="text-sm text-text-muted">Step 2</p>
           <h2 class="text-3xl font-bold">AI Prompt & Upload</h2>
           <p class="text-text-muted max-w-2xl">
-            Describe your design or drop your artwork. We�ll generate or process it for your selected
+            Describe your design or drop your artwork. We’ll generate or process it for your selected
             product.
           </p>
         </div>
@@ -36,7 +36,7 @@ import { ProductService, Product } from '../../services/product.service';
           <p class="text-text-muted">Tell us what you want to see on your product.</p>
         </div>
 
-        <form class="space-y-4" [formGroup]="form" (ngSubmit)="onSubmit('/editor-3d')">
+        <form class="space-y-4" [formGroup]="form" (ngSubmit)="onSubmit()">
           <textarea
             formControlName="prompt"
             rows="6"
@@ -57,23 +57,11 @@ import { ProductService, Product } from '../../services/product.service';
                 [disabled]="submitting || (form.invalid && !selectedFile)"
                 class="px-6 py-2 rounded-full bg-white text-black font-semibold shadow-soft hover:-translate-y-0.5 transition transform disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {{ submitting ? 'Submitting�' : 'Submit' }}
+                {{ submitting ? 'Submitting…' : 'Submit & edit' }}
               </button>
             </div>
           </div>
         </form>
-
-        <div class="flex justify-end gap-3 text-sm text-text-muted">
-          <span>After submit you�ll continue to the 3D preview.</span>
-          <button
-            type="button"
-            (click)="onSubmit('/editor')"
-            [disabled]="submitting || (form.invalid && !selectedFile)"
-            class="underline text-white hover:text-accent disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            Stay in 2D
-          </button>
-        </div>
       </div>
     </section>
   `,
@@ -126,10 +114,10 @@ export class DesignGenerationComponent implements OnInit {
       return;
     }
     this.selectedFile = input.files[0];
-    this.onSubmit('/editor')
+    this.onSubmit();
   }
 
-  onSubmit(nextRoute: '/editor-3d' | '/editor') {
+  onSubmit() {
     if (this.form.invalid && !this.selectedFile) return;
     const product = this.product || this.getStoredProduct();
     if (!product) {
@@ -146,10 +134,7 @@ export class DesignGenerationComponent implements OnInit {
       .subscribe({
         next: (order) => {
           this.submitting = false;
-          const path =
-            nextRoute === '/editor-3d'
-              ? '/editor-3d'
-              : `/editor/product/${product.id}/order/${order.id}`;
+          const path = `/editor/product/${product.id}/order/${order.id}`;
           this.router.navigateByUrl(path);
         },
         error: () => {
